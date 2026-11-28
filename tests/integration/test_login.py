@@ -4,8 +4,7 @@ import allure
 from tests.helpers.data_loader import load_test_data
 from tests.helpers.reporting import (
     set_metadata,
-    report_request,
-    report_response,
+    execute_request,
     report_result
 )
 
@@ -31,36 +30,28 @@ def test_login(api_client, test_user, data):
         description=data["title"]
     )
 
-    with allure.step("Send login request"):
-
-        report_request(
-            "POST",
-            "/api/login/",
-            data["payload"]
-        )
-
-        response = api_client.post(
-            "/api/login/",
-            data["payload"],
-            format="json"
-        )
-
-        report_response(response)
-
-    with allure.step("Validate status code"):
-
-        report_result(
-            data["expected_status"],
-            response.status_code
-        )
-
-        assert response.status_code == data["expected_status"]
+    response = execute_request(
+        client=api_client,
+        method="POST",
+        endpoint="/api/login/",
+        expected_status=data["expected_status"],
+        payload=data["payload"]
+    )
 
     with allure.step("Validate response body"):
 
         if "expected_body" in data:
+            report_result(
+                data["expected_body"],
+                response.json()
+            )
             assert response.json() == data["expected_body"]
 
         if "expected_fields" in data:
+            report_result(
+                data["expected_fields"],
+                list(response.json().keys())
+            )
+
             for field in data["expected_fields"]:
                 assert field in response.json()

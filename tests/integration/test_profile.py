@@ -1,62 +1,127 @@
 import pytest
+import allure
+
+from tests.helpers.reporting import (
+    set_metadata,
+    execute_request,
+    report_result
+)
 
 
-@pytest.mark.integration
-@pytest.mark.django_db
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.django_db
+]
+
+
+@allure.feature("Authentication")
+@allure.story("Profile")
 def test_profile_authenticated_user(authenticated_client, test_user):
 
-    response = authenticated_client.get("/api/profile/")
+    set_metadata(
+        "TC-PROFILE-001",
+        "Get authenticated user profile",
+        "critical"
+    )
 
-    assert response.status_code == 200
-    assert response.json() == {
-        "id": test_user.id,
-        "username": test_user.username
-    }
+    response = execute_request(
+        authenticated_client, "GET", "/api/profile/", 200
+    )
+
+    with allure.step("Validate profile data"):
+
+        expected = {
+            "id": test_user.id,
+            "username": test_user.username
+        }
+
+        report_result(expected, response.json())
+
+        assert response.json() == expected
 
 
-@pytest.mark.integration
-@pytest.mark.django_db
+@allure.feature("Authentication")
+@allure.story("Profile")
 def test_profile_unauthenticated_user(api_client):
 
-    response = api_client.get("/api/profile/")
+    set_metadata(
+        "TC-PROFILE-002",
+        "Get profile without authentication",
+        "critical"
+    )
 
-    assert response.status_code == 403
+    execute_request(
+        api_client, "GET", "/api/profile/", 403
+    )
 
 
-@pytest.mark.integration
-@pytest.mark.django_db
+@allure.feature("Authentication")
+@allure.story("Profile")
 def test_profile_after_logout(authenticated_client):
 
-    response = authenticated_client.post("/api/logout/")
-    assert response.status_code == 200
+    set_metadata(
+        "TC-PROFILE-003",
+        "Access profile after logout",
+        "critical"
+    )
 
-    response = authenticated_client.get("/api/profile/")
-    assert response.status_code == 403
+    execute_request(
+        authenticated_client, "POST", "/api/logout/", 200
+    )
+
+    execute_request(
+        authenticated_client, "GET", "/api/profile/", 403
+    )
 
 
-@pytest.mark.integration
-@pytest.mark.django_db
+@allure.feature("Authentication")
+@allure.story("Authentication Lifecycle")
 def test_authentication_lifecycle(
     api_client, test_user, user_credentials
 ):
 
-    response = api_client.get("/api/profile/")
-    assert response.status_code == 403
-
-    response = api_client.post(
-        "/api/login/",
-        user_credentials,
-        format="json"
+    set_metadata(
+        "TC-PROFILE-004",
+        "Complete authentication lifecycle",
+        "blocker"
     )
-    assert response.status_code == 200
-    assert "_auth_user_id" in api_client.session
 
-    response = api_client.get("/api/profile/")
-    assert response.status_code == 200
+    execute_request(
+        api_client, "GET", "/api/profile/", 403
+    )
 
-    response = api_client.post("/api/logout/")
-    assert response.status_code == 200
-    assert "_auth_user_id" not in api_client.session
+    execute_request(
+        api_client,
+        "POST",
+        "/api/login/",
+        200,
+        user_credentials
+    )
 
-    response = api_client.get("/api/profile/")
-    assert response.status_code == 403
+    with allure.step("Validate session creation"):
+
+        session_exists = "_auth_user_id" in api_client.session
+
+        report_result(True, session_exists)
+
+        assert session_exists
+
+    execute_request(
+        api_client, "GET", "/api/profile/", 200
+    )
+
+    execute_request(
+        api_client, "POST", "/api/logout/", 200
+    )
+
+    with allure.step("Validate session removal"):
+
+        session_exists = "_auth_user_id" in api_client.session
+
+        report_result(False, session_exists)
+
+        assert not session_exists
+
+    execute_request(
+        api_client, "GET", "/api/profile/", 403
+    )

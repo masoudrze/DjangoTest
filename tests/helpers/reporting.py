@@ -43,3 +43,37 @@ def report_result(expected, actual):
         "expected": expected,
         "actual": actual
     })
+
+
+
+def execute_request(
+    client,
+    method,
+    endpoint,
+    expected_status,
+    payload=None
+):
+    with allure.step(f"{method.upper()} {endpoint}"):
+
+        report_request(method, endpoint, payload)
+
+        request = getattr(client, method.lower())
+
+        kwargs = {}
+
+        if payload is not None:
+            kwargs["data"] = payload
+            kwargs["format"] = "json"
+
+        response = request(endpoint, **kwargs)
+
+        report_response(response)
+
+        report_result(
+            expected_status,
+            response.status_code
+        )
+
+        assert response.status_code == expected_status
+
+        return response

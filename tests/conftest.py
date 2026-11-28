@@ -1,6 +1,6 @@
 import pytest
 from rest_framework.test import APIClient
-
+from tests.helpers.reporting import execute_request
 
 @pytest.fixture
 def api_client():
@@ -24,12 +24,13 @@ def test_user(db, django_user_model, user_credentials):
 
 @pytest.fixture
 def authenticated_client(api_client, test_user, user_credentials):
-    response = api_client.post(
-        "/api/login/",
-        user_credentials,
-        format="json"
-    )
 
-    assert response.status_code == 200
+    execute_request(
+        api_client,
+        "POST",
+        "/api/login/",
+        200,
+        user_credentials
+    )
 
     return api_client

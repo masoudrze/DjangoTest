@@ -1,45 +1,95 @@
 import pytest
+import allure
+
+from tests.helpers.reporting import (
+    set_metadata,
+    execute_request,
+    report_result
+)
 
 
-@pytest.mark.integration
-@pytest.mark.django_db
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.django_db
+]
+
+
+@allure.feature("Authentication")
+@allure.story("Logout")
 def test_logout_authenticated_user(authenticated_client):
 
-    response = authenticated_client.post("/api/logout/")
+    set_metadata(
+        "TC-LOGOUT-001",
+        "Logout authenticated user",
+        "critical"
+    )
 
-    assert response.status_code == 200
+    response = execute_request(
+        authenticated_client,
+        "POST",
+        "/api/logout/",
+        200
+    )
+
     assert response.json() == {
         "message": "Logout successful"
     }
 
 
-@pytest.mark.integration
-@pytest.mark.django_db
+@allure.feature("Authentication")
+@allure.story("Logout")
 def test_logout_unauthenticated_user(api_client):
 
-    response = api_client.post("/api/logout/")
+    set_metadata(
+        "TC-LOGOUT-002",
+        "Logout unauthenticated user"
+    )
 
-    assert response.status_code == 403
+    execute_request(
+        api_client, "POST", "/api/logout/", 403
+    )
 
 
-@pytest.mark.integration
-@pytest.mark.django_db
+@allure.feature("Authentication")
+@allure.story("Logout")
 def test_logout_clears_session(authenticated_client):
+
+    set_metadata(
+        "TC-LOGOUT-003",
+        "Clear session after logout",
+        "critical"
+    )
 
     assert "_auth_user_id" in authenticated_client.session
 
-    response = authenticated_client.post("/api/logout/")
+    execute_request(
+        authenticated_client, "POST", "/api/logout/", 200
+    )
 
-    assert response.status_code == 200
-    assert "_auth_user_id" not in authenticated_client.session
+    with allure.step("Validate session removal"):
+
+        session_exists = (
+            "_auth_user_id" in authenticated_client.session
+        )
+
+        report_result(False, session_exists)
+
+        assert not session_exists
 
 
-@pytest.mark.integration
-@pytest.mark.django_db
+@allure.feature("Authentication")
+@allure.story("Logout")
 def test_logout_twice(authenticated_client):
 
-    first_response = authenticated_client.post("/api/logout/")
-    assert first_response.status_code == 200
+    set_metadata(
+        "TC-LOGOUT-004",
+        "Logout twice"
+    )
 
-    second_response = authenticated_client.post("/api/logout/")
-    assert second_response.status_code == 403
+    execute_request(
+        authenticated_client, "POST", "/api/logout/", 200
+    )
+
+    execute_request(
+        authenticated_client, "POST", "/api/logout/", 403
+    )
