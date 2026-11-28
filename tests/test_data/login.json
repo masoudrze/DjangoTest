@@ -1,0 +1,49 @@
+[
+    {
+        "id": "TC-LOGIN-001",
+        "title": "Login with valid credentials",
+        "payload": {
+            "username": "test_user",
+            "password": "TestPass123"
+        },
+        "expected_status": 200,
+        "expected_body": {
+            "message": "Login successful"
+        },
+        "severity": "critical"
+    },
+    {
+        "id": "TC-LOGIN-002",
+        "title": "Login with invalid password",
+        "payload": {
+            "username": "test_user",
+            "password": "WrongPassword"
+        },
+        "expected_status": 401,
+        "expected_body": {
+            "message": "Invalid credentials"
+        },
+        "severity": "critical"
+    },
+    {
+        "id": "TC-LOGIN-003",
+        "title": "Login with invalid username",
+        "payload": {
+            "username": "unknown_user",
+            "password": "TestPass123"
+        },
+        "expected_status": 401,
+        "expected_body": {
+            "message": "Invalid credentials"
+        },
+        "severity": "critical"
+    },
+    {
+        "id": "TC-LOGIN-004",
+        "title": "Login with empty credentials",
+        "payload": {},
+        "expected_status": 400,
+        "expected_fields": ["username", "password"],
+        "severity": "normal"
+    }
+]
